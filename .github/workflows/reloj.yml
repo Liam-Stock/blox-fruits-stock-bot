@@ -19,7 +19,7 @@ jobs:
           python-version: '3.11'
 
       - name: Instalar librerías
-        run: pip install requests pillow moviepy==1.0.3 beatifulsoup4
+        run: pip install requests pillow moviepy==1.0.3 beautifulsoup4
 
       - name: Ejecutar bot
         env:
