@@ -3,14 +3,14 @@ import sys
 import re
 import requests
 from bs4 import BeautifulSoup
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import ImageClip
 
 # 1. Detectar si toca Stock Normal o Mirage Island
 tipo_stock = sys.argv[1] if len(sys.argv) > 1 else "normal"
 archivo_fondo = "1fondo.png" if tipo_stock == "normal" else "2fondo.png"
-titulo_stock = "STOCK NORMAL" if tipo_stock == "normal" else "MIRAGE ISLAND STOCK"
+nombre_video = "video_normal.mp4" if tipo_stock == "normal" else "video_mirage.mp4"
 
 # Catálogo oficial de precios (Beli, Robux) para validar datos reales
 CATALOGO_FRUTAS = {
@@ -30,7 +30,7 @@ CATALOGO_FRUTAS = {
     "kitsune": ("8,000,000", "4,000"), "control": ("9,000,000", "4,000"), "dragon": ("15,000,000", "5,000")
 }
 
-# 2. Leer stock en vivo con requests (sin navegador para evitar Cloudflare)
+# 2. Leer stock en vivo desde FruityBlox
 def obtener_stock():
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     try:
@@ -39,14 +39,12 @@ def obtener_stock():
             soup = BeautifulSoup(res.text, "html.parser")
             texto_completo = soup.get_text("\n")
 
-            # Cortar exactamente en las listas debajo de "Next reset"
             secciones = texto_completo.split("Next reset")
             if len(secciones) >= 3:
                 bloque_normal = secciones[1].split("Mirage")[0]
                 bloque_mirage = secciones[2].split("Previous")[0][:350]
                 bloque = bloque_normal if tipo_stock == "normal" else bloque_mirage
             else:
-                # Respaldo si cambia el texto de reset
                 partes = re.split(r'\bMirage\b', texto_completo, maxsplit=1)
                 bloque = partes[0] if tipo_stock == "normal" else (partes[1][:350] if len(partes) > 1 else "")
 
@@ -64,7 +62,7 @@ def obtener_stock():
 frutas = obtener_stock()
 
 if not frutas:
-    print("No se obtuvieron datos válidos del stock. Cancelando para evitar errores.")
+    print(f"No se obtuvieron datos válidos para {tipo_stock}. Cancelando sin gastar créditos.")
     sys.exit(0)
 
 print(f"Stock detectado ({tipo_stock}): {[f['name'] for f in frutas]}")
@@ -74,12 +72,11 @@ img = Image.open(archivo_fondo).convert("RGBA").resize((1080, 1920))
 draw = ImageDraw.Draw(img)
 
 try:
-    font_titulo = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 65)
     font_fruta = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 48)
     font_precio = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 38)
-    font_fecha = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 35)
+    font_fecha = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 36)
 except:
-    font_titulo = font_fruta = font_precio = font_fecha = ImageFont.load_default()
+    font_fruta = font_precio = font_fecha = ImageFont.load_default()
 
 def texto_con_borde(draw, pos, texto, font, color_relleno="white", color_borde="black"):
     x, y = pos
@@ -88,9 +85,9 @@ def texto_con_borde(draw, pos, texto, font, color_relleno="white", color_borde="
             draw.text((x + dx, y + dy), texto, font=font, fill=color_borde)
     draw.text((x, y), texto, font=font, fill=color_relleno)
 
-ahora = datetime.now().strftime("%d/%m/%Y - %H:%M")
-texto_con_borde(draw, (120, 140), titulo_stock, font_titulo, "#FFD700")
-texto_con_borde(draw, (120, 230), f"Actualizado: {ahora}", font_fecha, "#FFFFFF")
+# Hora local de México (UTC-6) sin encimar título duplicado
+hora_mx = datetime.now(timezone(timedelta(hours=-6))).strftime("%d/%m/%Y - %H:%M")
+texto_con_borde(draw, (120, 215), f"Actualizado: {hora_mx}", font_fecha, "#FFFFFF")
 
 # 4. Pegar cada fruta
 espacio_y = 185 if len(frutas) > 6 else 210
@@ -114,7 +111,7 @@ for item in frutas:
 
     y_actual += espacio_y
 
-# Guardar imagen y convertirla a video MP4 de 4 segundos
+# Guardar imagen y convertirla a video MP4 de 4 segundos con su nombre propio
 img.convert("RGB").save("resultado.png")
 clip = ImageClip("resultado.png").set_duration(4)
-clip.write_videofile("video_stock.mp4", fps=24, codec="libx264", audio=False)
+clip.write_videofile(nombre_video, fps=24, codec="libx264", audio=False)
