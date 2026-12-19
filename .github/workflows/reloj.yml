@@ -20,7 +20,7 @@ jobs:
 
       - name: Instalar librerías
         run: |
-         pip install requests pillow moviepy==1.0.3 playwright
+         pip install requests pillow moviepy==1.0.3 beautifulsoup4
          playwright install chromium
 
 
