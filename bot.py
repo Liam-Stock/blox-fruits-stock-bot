@@ -31,23 +31,25 @@ CATALOGO_FRUTAS = {
 }
 
 # 2. Leer stock en vivo directamente desde FruityBlox
+# 2. Leer stock en vivo directamente desde BloxInformer
 def obtener_stock():
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     try:
-        res = requests.get("https://fruityblox.com/stock", headers=headers, timeout=25)
+        res = requests.get("https://bloxinformer.com/blox-fruits-stock/", headers=headers, timeout=25)
         if res.status_code == 200:
             soup = BeautifulSoup(res.text, "html.parser")
             texto_completo = soup.get_text("\n")
-            
-            # Dividir entre sección Normal, Mirage y cortar antes del historial
-            texto_limpio = re.split(r'\b(Previous|History|Recent|Chance|Value)\b', texto_completo, maxsplit=1, flags=re.IGNORECASE)[0]
-            partes = re.split(r'\bMirage\b', texto_limpio, maxsplit=1, flags=re.IGNORECASE)
-            bloque = partes[0] if tipo_stock == "normal" else (partes[1] if len(partes) > 1 else "")
 
-            
+            # Cortar exactamente entre Normal Stock y Mirage Stock
+            if "Normal Stock" in texto_completo and "Mirage Stock" in texto_completo:
+                parte_normal = texto_completo.split("Normal Stock", 1)[1].split("Mirage Stock", 1)[0]
+                parte_mirage = texto_completo.split("Mirage Stock", 1)[1].split("Stock data updates", 1)[0]
+                bloque = parte_normal if tipo_stock == "normal" else parte_mirage
+            else:
+                return []
+
             encontradas = []
             for fruta in CATALOGO_FRUTAS.keys():
-                # Buscar el nombre exacto de la fruta dentro de la sección correspondiente
                 patron = r'\b' + re.escape(fruta.replace("-", "[- ]?")) + r'\b'
                 if re.search(patron, bloque, re.IGNORECASE):
                     beli, robux = CATALOGO_FRUTAS[fruta]
@@ -56,6 +58,7 @@ def obtener_stock():
     except Exception as e:
         print("Error leyendo web de stock:", e)
     return []
+
 
 frutas = obtener_stock()
 
