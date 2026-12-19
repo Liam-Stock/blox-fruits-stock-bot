@@ -44,10 +44,11 @@ def obtener_stock():
             texto_completo = page.inner_text("body")
             browser.close()
 
-        # Cortar antes del historial o pie de página para no leer frutas viejas
-        texto_limpio = re.split(r'\b(Previous|History|Recent|Chance|Calculator|Trade)\b', texto_completo, maxsplit=1, flags=re.IGNORECASE)[0]
-        partes = re.split(r'\bMirage\b', texto_limpio, maxsplit=1, flags=re.IGNORECASE)
-        bloque = partes[0] if tipo_stock == "normal" else (partes[1] if len(partes) > 1 else "")
+             # Quitar menú superior empezando desde "Stock" y separar Normal vs Mirage
+     cuerpo = texto_completo.split("Normal Stock", 1)[-1] if "Normal Stock" in texto_completo else texto_completo
+     partes = re.split(r'\bMirage\b', cuerpo, maxsplit=1, flags=re.IGNORECASE)
+     bloque_crudo = partes[0] if tipo_stock == "normal" else (partes[1] if len(partes) > 1 else "")
+     bloque = bloque_crudo[:450]  # Solo lee la caja actual, sin llegar al historial de abajo
 
         encontradas = []
         for fruta in CATALOGO_FRUTAS.keys():
