@@ -30,7 +30,7 @@ CATALOGO_FRUTAS = {
     "kitsune": ("8,000,000", "4,000"), "control": ("9,000,000", "4,000"), "dragon": ("15,000,000", "5,000")
 }
 
-# 2. Leer stock en vivo con navegador real
+# 2. Leer stock en vivo con navegador real desde FruityBlox
 def obtener_stock():
     try:
         with sync_playwright() as p:
@@ -39,21 +39,15 @@ def obtener_stock():
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
             )
             page = context.new_page()
-
-            # Ir a la URL completa del stock en Gamersberg
-            url_stock = "https://gamersberg.com" + "/blox-fruits/stock"
-            page.goto(url_stock, timeout=45000)
-            page.wait_for_timeout(7000)
+            page.goto("https://fruityblox.com" + "/stock", timeout=45000)
+            page.wait_for_timeout(6000)
             texto_completo = page.inner_text("body")
             browser.close()
 
-        if "Normal Stock" in texto_completo and "Mirage Stock" in texto_completo:
-            parte_normal = texto_completo.split("Normal Stock")[-1].split("Mirage Stock")[0]
-            parte_mirage = texto_completo.split("Mirage Stock")[-1].split("Live stock")[0]
-            bloque = parte_normal if tipo_stock == "normal" else parte_mirage
-        else:
-            print("Encabezados no hallados. Muestra:", repr(texto_completo[:300]))
-            return []
+        # Cortar antes del historial o pie de página para no leer frutas viejas
+        texto_limpio = re.split(r'\b(Previous|History|Recent|Chance|Calculator|Trade)\b', texto_completo, maxsplit=1, flags=re.IGNORECASE)[0]
+        partes = re.split(r'\bMirage\b', texto_limpio, maxsplit=1, flags=re.IGNORECASE)
+        bloque = partes[0] if tipo_stock == "normal" else (partes[1] if len(partes) > 1 else "")
 
         encontradas = []
         for fruta in CATALOGO_FRUTAS.keys():
@@ -63,7 +57,7 @@ def obtener_stock():
                 encontradas.append({"name": fruta, "beli": beli, "robux": robux})
         return encontradas
     except Exception as e:
-        print("Error leyendo web con navegador:", e)
+        print("Error leyendo FruityBlox:", e)
     return []
 
 frutas = obtener_stock()
