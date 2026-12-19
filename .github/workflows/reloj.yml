@@ -1,0 +1,32 @@
+name: Reloj Blox Fruits Stock
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */2 * * *'
+    - cron: '5 */4 * * *'
+
+jobs:
+  publicar-stock:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar archivos del bot
+        uses: actions/checkout@v4
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar librerías
+        run: pip install requests pillow moviepy==1.0.3
+
+      - name: Ejecutar bot
+        env:
+          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+        run: |
+          if [ "${{ github.event.schedule }}" == "5 */4 * * *" ]; then
+            python bot.py normal
+          else
+            python bot.py mirage
+          fi
