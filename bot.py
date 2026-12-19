@@ -30,20 +30,17 @@ CATALOGO_FRUTAS = {
     "kitsune": ("8,000,000", "4,000"), "control": ("9,000,000", "4,000"), "dragon": ("15,000,000", "5,000")
 }
 
-# 2. Leer stock en vivo directamente desde FruityBlox
-# 2. Leer stock en vivo directamente desde BloxInformer
 # 2. Leer stock en vivo con navegador real desde Gamersberg
 def obtener_stock():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page()
-            page.goto("https://www.gamersberg.com/blox-fruits/stock", timeout=45000)
-            page.wait_for_timeout(5000)  # Esperar 5s a que cargue el stock en vivo
+            page.goto("https://gamersberg.com", timeout=45000)
+            page.wait_for_timeout(5000)
             texto_completo = page.inner_text("body")
             browser.close()
 
-        # Recortar exactamente la sección Normal Stock o Mirage Stock
         if "Normal Stock" in texto_completo and "Mirage Stock" in texto_completo:
             parte_normal = texto_completo.split("Normal Stock")[-1].split("Mirage Stock")[0]
             parte_mirage = texto_completo.split("Mirage Stock")[-1].split("Live stock by")[0]
@@ -61,19 +58,6 @@ def obtener_stock():
     except Exception as e:
         print("Error leyendo web con navegador:", e)
     return []
-
-
-            encontradas = []
-            for fruta in CATALOGO_FRUTAS.keys():
-                patron = r'\b' + re.escape(fruta.replace("-", "[- ]?")) + r'\b'
-                if re.search(patron, bloque, re.IGNORECASE):
-                    beli, robux = CATALOGO_FRUTAS[fruta]
-                    encontradas.append({"name": fruta, "beli": beli, "robux": robux})
-            return encontradas
-    except Exception as e:
-        print("Error leyendo web de stock:", e)
-    return []
-
 
 frutas = obtener_stock()
 
@@ -106,7 +90,7 @@ ahora = datetime.now().strftime("%d/%m/%Y - %H:%M")
 texto_con_borde(draw, (120, 140), titulo_stock, font_titulo, "#FFD700")
 texto_con_borde(draw, (120, 230), f"Actualizado: {ahora}", font_fecha, "#FFFFFF")
 
-# 4. Pegar cada fruta (ajustando espacio si salen muchas en Mirage)
+# 4. Pegar cada fruta
 espacio_y = 185 if len(frutas) > 6 else 210
 y_actual = 340
 
