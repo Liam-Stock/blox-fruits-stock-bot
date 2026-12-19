@@ -3,8 +3,12 @@ name: Reloj Blox Fruits Stock
 on:
   workflow_dispatch:
   schedule:
+    # Mirage Island: cada 2 horas en punto (:00)
     - cron: '0 */2 * * *'
-    - cron: '5 */4 * * *'
+    # Stock Normal: cada 4 horas, 10 minutos después (:10) cuando coinciden
+    - cron: '10 */4 * * *'
+    # Limpieza diaria: 05:55 UTC (11:55 PM hora de México)
+    - cron: '55 5 * * *'
 
 jobs:
   publicar-stock:
@@ -15,37 +19,54 @@ jobs:
       - name: Descargar archivos del bot
         uses: actions/checkout@v4
 
+      - name: Limpieza nocturna de videos
+        if: github.event.schedule == '55 5 * * *'
+        run: |
+          git config user.name "Liam-Stock"
+          git config user.email "bot@https://github.com"
+          git rm -f *.mp4 || true
+          git commit -m "Limpieza diaria de videos" || true
+          git push
+
       - name: Instalar Python
+        if: github.event.schedule != '55 5 * * *'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Instalar librerías
+        if: github.event.schedule != '55 5 * * *'
         run: pip install requests pillow moviepy==1.0.3 beautifulsoup4
 
       - name: Ejecutar bot
+        if: github.event.schedule != '55 5 * * *'
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            python bot.py mirage
-          elif [ "${{ github.event.schedule }}" == "5 */4 * * *" ]; then
+          if [ "${{ github.event.schedule }}" == "10 */4 * * *" ]; then
             python bot.py normal
           else
             python bot.py mirage
           fi
 
       - name: Subir video y avisar a Make
+        if: github.event.schedule != '55 5 * * *'
         env:
           MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
         run: |
-          if [ -f "video_stock.mp4" ]; then
+          if [ "${{ github.event.schedule }}" == "10 */4 * * *" ]; then
+            ARCHIVO="video_normal.mp4"
+          else
+            ARCHIVO="video_mirage.mp4"
+          fi
+
+          if [ -f "$ARCHIVO" ]; then
             git config user.name "Liam-Stock"
             git config user.email "bot@https://github.com"
-            git add video_stock.mp4
-            git commit -m "Actualizar video stock" || true
+            git add "$ARCHIVO"
+            git commit -m "Actualizar $ARCHIVO" || true
             git push
             if [ -n "$MAKE_WEBHOOK_URL" ]; then
               DOMINIO="https://githubusercontent.com"
-              RUTA="/Liam-Stock/blox-fruits-stock-bot/main/video_stock.mp4"
+              RUTA="/Liam-Stock/blox-fruits-stock-bot/main/$ARCHIVO"
               curl -X POST "$MAKE_WEBHOOK_URL" -d "video_url=${DOMINIO}${RUTA}?t=$(date +%s)"
             fi
           fi
