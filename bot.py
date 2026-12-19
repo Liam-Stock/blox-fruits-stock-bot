@@ -2,7 +2,7 @@ import os
 import sys
 import re
 import requests
-from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 from datetime import datetime
 from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import ImageClip
@@ -32,21 +32,36 @@ CATALOGO_FRUTAS = {
 
 # 2. Leer stock en vivo directamente desde FruityBlox
 # 2. Leer stock en vivo directamente desde BloxInformer
+# 2. Leer stock en vivo con navegador real desde Gamersberg
 def obtener_stock():
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     try:
-        res = requests.get("https://bloxinformer.com/blox-fruits-stock/", headers=headers, timeout=25)
-        if res.status_code == 200:
-            soup = BeautifulSoup(res.text, "html.parser")
-            texto_completo = soup.get_text("\n")
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto("https://www.gamersberg.com/blox-fruits/stock", timeout=45000)
+            page.wait_for_timeout(5000)  # Esperar 5s a que cargue el stock en vivo
+            texto_completo = page.inner_text("body")
+            browser.close()
 
-            # Cortar exactamente entre Normal Stock y Mirage Stock
-            if "Normal Stock" in texto_completo and "Mirage Stock" in texto_completo:
-                parte_normal = texto_completo.split("Normal Stock", 1)[1].split("Mirage Stock", 1)[0]
-                parte_mirage = texto_completo.split("Mirage Stock", 1)[1].split("Stock data updates", 1)[0]
-                bloque = parte_normal if tipo_stock == "normal" else parte_mirage
-            else:
-                return []
+        # Recortar exactamente la sección Normal Stock o Mirage Stock
+        if "Normal Stock" in texto_completo and "Mirage Stock" in texto_completo:
+            parte_normal = texto_completo.split("Normal Stock")[-1].split("Mirage Stock")[0]
+            parte_mirage = texto_completo.split("Mirage Stock")[-1].split("Live stock by")[0]
+            bloque = parte_normal if tipo_stock == "normal" else parte_mirage
+        else:
+            return []
+
+        encontradas = []
+        for fruta in CATALOGO_FRUTAS.keys():
+            patron = r'\b' + re.escape(fruta.replace("-", "[- ]?")) + r'\b'
+            if re.search(patron, bloque, re.IGNORECASE):
+                beli, robux = CATALOGO_FRUTAS[fruta]
+                encontradas.append({"name": fruta, "beli": beli, "robux": robux})
+        return encontradas
+    except Exception as e:
+        print("Error leyendo web con navegador:", e)
+    return []
+
 
             encontradas = []
             for fruta in CATALOGO_FRUTAS.keys():
