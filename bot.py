@@ -30,7 +30,7 @@ CATALOGO_FRUTAS = {
     "kitsune": ("8,000,000", "4,000"), "control": ("9,000,000", "4,000"), "dragon": ("15,000,000", "5,000")
 }
 
-# 2. Leer stock en vivo con navegador real desde FruityBlox
+# 2. Leer stock en vivo desde FruityBlox cortando por "Next reset"
 def obtener_stock():
     try:
         with sync_playwright() as p:
@@ -44,11 +44,15 @@ def obtener_stock():
             texto_completo = page.inner_text("body")
             browser.close()
 
-        # Quitar menú superior y cortar en 450 caracteres para no tocar el historial
-        cuerpo = texto_completo.split("Normal Stock", 1)[-1] if "Normal Stock" in texto_completo else texto_completo
-        partes = re.split(r'\bMirage\b', cuerpo, maxsplit=1, flags=re.IGNORECASE)
-        bloque_crudo = partes[0] if tipo_stock == "normal" else (partes[1] if len(partes) > 1 else "")
-        bloque = bloque_crudo[:450]
+        # En FruityBlox cada lista empieza justo después de "Next reset"
+        secciones = texto_completo.split("Next reset")
+        if len(secciones) >= 3:
+            bloque_normal = secciones[1].split("Mirage")[0]
+            bloque_mirage = secciones[2][:400]
+            bloque = bloque_normal if tipo_stock == "normal" else bloque_mirage
+        else:
+            print("No se hallaron bloques de Next reset. Muestra:", repr(texto_completo[:250]))
+            return []
 
         encontradas = []
         for fruta in CATALOGO_FRUTAS.keys():
