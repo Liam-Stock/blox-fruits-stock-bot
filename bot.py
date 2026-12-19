@@ -39,9 +39,11 @@ def obtener_stock():
             soup = BeautifulSoup(res.text, "html.parser")
             texto_completo = soup.get_text("\n")
             
-            # Dividir entre sección Normal y sección Mirage
-            partes = re.split(r'\bMirage\b', texto_completo, maxsplit=1)
+            # Dividir entre sección Normal, Mirage y cortar antes del historial
+            texto_limpio = re.split(r'\b(Previous|History|Recent|Chance|Value)\b', texto_completo, maxsplit=1, flags=re.IGNORECASE)[0]
+            partes = re.split(r'\bMirage\b', texto_limpio, maxsplit=1, flags=re.IGNORECASE)
             bloque = partes[0] if tipo_stock == "normal" else (partes[1] if len(partes) > 1 else "")
+
             
             encontradas = []
             for fruta in CATALOGO_FRUTAS.keys():
