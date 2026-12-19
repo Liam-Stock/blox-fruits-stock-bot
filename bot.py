@@ -13,9 +13,9 @@ titulo_stock = "STOCK NORMAL" if tipo_stock == "normal" else "MIRAGE ISLAND STOC
 
 #2. Consultar datos reales desde la API publica
 def obtener_stock():
-  url = "https://vercel.app"
+  url = "https://blox-fruits-api.onrender.com/api/bloxfruits/stock"
   try:
-    respuesta = requests.get(url, timeout=20)
+    respuesta = requests.get(url, timeout=45)
     if respuesta.status_code == 200:
       datos = respuesta.json()
       resultado = datos.get("result", datos)
