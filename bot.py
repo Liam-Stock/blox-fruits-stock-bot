@@ -37,7 +37,7 @@ def obtener_stock():
             browser = p.chromium.launch(headless=True)
             page = browser.new_page()
             page.goto("https://gamersberg.com", timeout=45000)
-            page.wait_for_timeout(5000)
+            page.wait_for_timeout(7000)
             texto_completo = page.inner_text("body")
             browser.close()
 
