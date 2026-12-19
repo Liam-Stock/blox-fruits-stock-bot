@@ -2,7 +2,7 @@ import os
 import sys
 import re
 import requests
-from playwright.sync_api import sync_playwright
+from bs4 import BeautifulSoup
 from datetime import datetime
 from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import ImageClip
@@ -30,39 +30,35 @@ CATALOGO_FRUTAS = {
     "kitsune": ("8,000,000", "4,000"), "control": ("9,000,000", "4,000"), "dragon": ("15,000,000", "5,000")
 }
 
-# 2. Leer stock en vivo desde FruityBlox cortando por "Next reset"
+# 2. Leer stock en vivo con requests (sin navegador para evitar Cloudflare)
 def obtener_stock():
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            context = browser.new_context(
-                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-            )
-            page = context.new_page()
-            page.goto("https://fruityblox.com" + "/stock", timeout=45000)
-            page.wait_for_timeout(6000)
-            texto_completo = page.inner_text("body")
-            browser.close()
+        res = requests.get("https://fruityblox.com" + "/stock", headers=headers, timeout=25)
+        if res.status_code == 200:
+            soup = BeautifulSoup(res.text, "html.parser")
+            texto_completo = soup.get_text("\n")
 
-        # En FruityBlox cada lista empieza justo después de "Next reset"
-        secciones = texto_completo.split("Next reset")
-        if len(secciones) >= 3:
-            bloque_normal = secciones[1].split("Mirage")[0]
-            bloque_mirage = secciones[2][:400]
-            bloque = bloque_normal if tipo_stock == "normal" else bloque_mirage
-        else:
-            print("No se hallaron bloques de Next reset. Muestra:", repr(texto_completo[:250]))
-            return []
+            # Cortar exactamente en las listas debajo de "Next reset"
+            secciones = texto_completo.split("Next reset")
+            if len(secciones) >= 3:
+                bloque_normal = secciones[1].split("Mirage")[0]
+                bloque_mirage = secciones[2].split("Previous")[0][:350]
+                bloque = bloque_normal if tipo_stock == "normal" else bloque_mirage
+            else:
+                # Respaldo si cambia el texto de reset
+                partes = re.split(r'\bMirage\b', texto_completo, maxsplit=1)
+                bloque = partes[0] if tipo_stock == "normal" else (partes[1][:350] if len(partes) > 1 else "")
 
-        encontradas = []
-        for fruta in CATALOGO_FRUTAS.keys():
-            patron = r'\b' + re.escape(fruta.replace("-", "[- ]?")) + r'\b'
-            if re.search(patron, bloque, re.IGNORECASE):
-                beli, robux = CATALOGO_FRUTAS[fruta]
-                encontradas.append({"name": fruta, "beli": beli, "robux": robux})
-        return encontradas
+            encontradas = []
+            for fruta in CATALOGO_FRUTAS.keys():
+                patron = r'\b' + re.escape(fruta.replace("-", "[- ]?")) + r'\b'
+                if re.search(patron, bloque, re.IGNORECASE):
+                    beli, robux = CATALOGO_FRUTAS[fruta]
+                    encontradas.append({"name": fruta, "beli": beli, "robux": robux})
+            return encontradas
     except Exception as e:
-        print("Error leyendo FruityBlox:", e)
+        print("Error leyendo web de stock:", e)
     return []
 
 frutas = obtener_stock()
