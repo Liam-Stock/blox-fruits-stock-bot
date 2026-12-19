@@ -118,10 +118,3 @@ for item in frutas:
 img.convert("RGB").save("resultado.png")
 clip = ImageClip("resultado.png").set_duration(4)
 clip.write_videofile("video_stock.mp4", fps=24, codec="libx264", audio=False)
-
-# 5. Enviar el video listo al Webhook de Make
-webhook_url = os.environ.get("MAKE_WEBHOOK_URL")
-if webhook_url:
-    with open("video_stock.mp4", "rb") as video_file:
-        res = requests.post(webhook_url, files={"video": video_file}, data={"tipo": tipo_stock})
-        print("Enviado a Make. Respuesta:", res.status_code)
