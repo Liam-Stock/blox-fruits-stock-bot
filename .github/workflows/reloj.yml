@@ -25,24 +25,27 @@ jobs:
 
       - name: Ejecutar bot
         run: |
-          if [ "${{ github.event.schedule }}" == "5 */4 * * *" ]; then
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            python bot.py mirage
+          elif [ "${{ github.event.schedule }}" == "5 */4 * * *" ]; then
             python bot.py normal
           else
             python bot.py mirage
           fi
 
-            - name: Subir video y avisar a Make
+      - name: Subir video y avisar a Make
         env:
           MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
         run: |
           if [ -f "video_stock.mp4" ]; then
-            git config user.name "Limy-Stock"
+            git config user.name "Liam-Stock"
             git config user.email "bot@https://github.com"
             git add video_stock.mp4
             git commit -m "Actualizar video stock" || true
             git push
             if [ -n "$MAKE_WEBHOOK_URL" ]; then
-              URL_VIDEO="https://githubusercontent.com(date +%s)"
-              curl -X POST "$MAKE_WEBHOOK_URL" -d "video_url=$URL_VIDEO"
+              DOMINIO="https://githubusercontent.com"
+              RUTA="/Liam-Stock/blox-fruits-stock-bot/main/video_stock.mp4"
+              curl -X POST "$MAKE_WEBHOOK_URL" -d "video_url=${DOMINIO}${RUTA}?t=$(date +%s)"
             fi
           fi
