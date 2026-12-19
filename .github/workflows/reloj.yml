@@ -9,6 +9,8 @@ on:
 jobs:
   publicar-stock:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Descargar archivos del bot
         uses: actions/checkout@v4
@@ -22,11 +24,24 @@ jobs:
         run: pip install requests pillow moviepy==1.0.3 beautifulsoup4
 
       - name: Ejecutar bot
-        env:
-          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
         run: |
           if [ "${{ github.event.schedule }}" == "5 */4 * * *" ]; then
             python bot.py normal
           else
             python bot.py mirage
+          fi
+
+      - name: Subir video y avisar a Make
+        env:
+          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+        run: |
+          if [ -f "video_stock.mp4" ]; then
+            git config user.name "Liam-Stock"
+            git config user.email "bot@https://github.com"
+            git add video_stock.mp4
+            git commit -m "Actualizar video stock" || true
+            git push
+            if [ -n "$MAKE_WEBHOOK_URL" ]; then
+              curl -X POST "$MAKE_WEBHOOK_URL" -d "video_url=https://githubusercontent.com(date +%s)"
+            fi
           fi
