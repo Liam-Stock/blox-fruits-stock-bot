@@ -47,7 +47,7 @@ jobs:
             python bot.py mirage
           fi
 
-            - name: Subir video y avisar a Make
+      - name: Subir video y avisar a Make
         if: github.event.schedule != '55 5 * * *'
         env:
           MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
@@ -66,7 +66,9 @@ jobs:
             git push
             sleep 10
             if [ -n "$MAKE_WEBHOOK_URL" ]; then
-              URL_REAL="https://githubusercontent.com"
-              curl -X POST "$MAKE_WEBHOOK_URL" -d "video_url=$URL_REAL"
+              SUB="raw.githubusercontent"
+              DOM="https://${SUB}.com"
+              RUTA="/Liam-Stock/blox-fruits-stock-bot/main/$ARCHIVO"
+              curl -X POST "$MAKE_WEBHOOK_URL" -d "video_url=${DOM}${RUTA}"
             fi
           fi
